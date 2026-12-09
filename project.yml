@@ -25,6 +25,7 @@ targets:
   WiFiProxy:
     type: application
     platform: iOS
+    scheme: {}
     sources:
       - path: App
       - path: Shared

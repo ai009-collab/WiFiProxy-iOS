@@ -21,6 +21,7 @@ targets:
   WiFiProxyLite:
     type: application
     platform: iOS
+    scheme: {}          # tạo scheme để build bằng dòng lệnh (GitHub Actions)
     sources:
       - path: App
       - path: Shared

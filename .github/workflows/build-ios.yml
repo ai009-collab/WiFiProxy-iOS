@@ -1,0 +1,72 @@
+# Build file .ipa CHƯA KÝ trên máy Mac của GitHub (không cần bạn có Mac).
+# Sau khi chạy xong: vào tab Actions -> chọn lần chạy -> mục Artifacts -> tải "WiFiProxyLite-ipa".
+# Cài lên iPhone từ Windows bằng Sideloadly (xem HUONG-DAN-KHONG-CO-MAC.md).
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Chọn Xcode mới nhất
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)" && xcodebuild -version
+
+      - name: Cài XcodeGen
+        run: brew install xcodegen
+
+      - name: Tạo project (bản Lite)
+        run: xcodegen generate --spec project-lite.yml
+
+      - name: Build (không ký)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project WiFiProxyLite.xcodeproj \
+            -target WiFiProxyLite \
+            -configuration Release \
+            -sdk iphoneos \
+            SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log
+
+      - name: Đóng gói .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Release-iphoneos/WiFiProxyLite.app Payload/
+          zip -qry WiFiProxyLite.ipa Payload
+          ls -lh WiFiProxyLite.ipa
+
+      - name: Tải lên file .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: WiFiProxyLite-ipa
+          path: WiFiProxyLite.ipa
+
+      - name: Tải lên log build (kể cả khi lỗi)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+
+  test-core:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit test lõi proxy
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee test.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-log
+          path: test.log
