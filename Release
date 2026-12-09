@@ -1,0 +1,16 @@
+Origin: WiFi Proxy Repo
+Label: WiFi Proxy
+Suite: stable
+Version: 1.0
+Codename: ios
+Architectures: iphoneos-arm iphoneos-arm64
+Components: main
+Description: Repo cài app WiFi Proxy (HTTP/SOCKS5 proxy qua Wi-Fi)
+MD5Sum:
+ d69784d255337b910569840a15f9f4e0 1110 Packages
+ a2c2397112d8f37e1dc81f2dfc6f2bc8 550 Packages.gz
+ 5bdb4f73bb7c3626b92ce37baf672ed8 640 Packages.bz2
+SHA256:
+ b6b4eefead560ca9fec29280d661426a9995c284770452fcd8f8ed87a9480e7c 1110 Packages
+ 48b83ab3581ee33e5a3402e2bb38b6fbb3fb80fb80c391b3dfd60bde85be48d1 550 Packages.gz
+ c7fbfe392b9178e5e8698e4aa4ba0767b5c77beb451de1eea9c249636c5e193e 640 Packages.bz2

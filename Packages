@@ -1,0 +1,30 @@
+Package: com.ai009.wifiproxy
+Version: 1.0.5
+Architecture: iphoneos-arm64
+Maintainer: ai009-collab
+Depends: firmware (>= 16.0)
+Filename: debs/com.ai009.wifiproxy_1.0.5_iphoneos-arm64.deb
+Size: 548190
+MD5sum: d762f47d36659eaa5b0d437cd7796c80
+SHA1: 399f2d3067712e24d129c73676bc6dc70f65f5e8
+SHA256: 0c399f4a3f0d4ee9d07e2fcbc0c6e56b771ae8a0beb7376346326458e5924f41
+Section: Networking
+Description: Biến iPhone thành Proxy HTTP/SOCKS5 trên mạng Wi-Fi đang kết nối, có bảng quản lý proxy theo từng mạng.
+Author: ai009-collab
+Name: WiFi Proxy
+
+Package: com.ai009.wifiproxy
+Version: 1.0.5
+Architecture: iphoneos-arm
+Maintainer: ai009-collab
+Depends: firmware (>= 16.0)
+Filename: debs/com.ai009.wifiproxy_1.0.5_iphoneos-arm.deb
+Size: 548148
+MD5sum: d61c75563eecf2e11dddf6097d5616c9
+SHA1: 6bd350a0cce56996a95e1c2aa0000df8b4b75f05
+SHA256: 127f91c15285c4219827484e08980000c18c97788d3b80433fbb18e251841b1f
+Section: Networking
+Description: Biến iPhone thành Proxy HTTP/SOCKS5 trên mạng Wi-Fi đang kết nối, có bảng quản lý proxy theo từng mạng.
+Author: ai009-collab
+Name: WiFi Proxy
+
