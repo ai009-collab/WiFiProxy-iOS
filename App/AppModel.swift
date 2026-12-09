@@ -53,7 +53,6 @@ struct ProxyRow: Identifiable, Equatable {
     var activeConnections: Int = 0
     var id: Int64 { record.id }
 
-    func proxyString(_ style: ProxyStringStyle = .url) -> String { record.proxyString(ip: ip, style: style) }
 }
 
 /// Dữ liệu biểu mẫu tạo / sửa proxy.
@@ -75,6 +74,9 @@ final class AppModel: ObservableObject {
     @Published var checks: [Int64: CheckState] = [:]
     @Published var toast: String?
     @Published var lastNetworkChange: Date?
+    /// Kiểu sắp xếp ip/port/user/pass đang chọn (dùng cho hiển thị, copy, xuất file).
+    @Published private(set) var proxyFormat: ProxyStringStyle = AppSettings.proxyFormat
+    @Published private(set) var customTemplate: String = AppSettings.customTemplate
 
     let location = LocationPermission()
     let tunnel = TunnelController()
@@ -397,10 +399,36 @@ final class AppModel: ObservableObject {
         try await tunnel.configureOnDemand(ssids: ssids)
     }
 
+    // MARK: - Định dạng chuỗi proxy
+
+    func setProxyFormat(_ f: ProxyStringStyle) {
+        AppSettings.proxyFormat = f
+        proxyFormat = f
+    }
+
+    func setCustomTemplate(_ t: String) {
+        AppSettings.customTemplate = t
+        customTemplate = t
+    }
+
+    /// Chuỗi proxy của một dòng theo kiểu đang chọn (hoặc kiểu chỉ định).
+    func string(for row: ProxyRow, style: ProxyStringStyle? = nil, mask: Bool = false) -> String {
+        row.record.proxyString(ip: row.ip, style: style ?? proxyFormat,
+                               customTemplate: customTemplate, maskPassword: mask)
+    }
+
+    /// Xem trước một kiểu định dạng với dữ liệu mẫu.
+    func sample(_ style: ProxyStringStyle, template: String? = nil) -> String {
+        let rec = ProxyRecord(ssid: "", bssid: "", proto: .http, port: 8080, authEnabled: true,
+                              username: "user", password: "pass", autoStart: false, lastIP: "")
+        return rec.proxyString(ip: wifi.ipv4.isEmpty ? "192.168.1.23" : wifi.ipv4, style: style,
+                               customTemplate: template ?? customTemplate)
+    }
+
     // MARK: - Export
 
     func exportText(style: ProxyStringStyle) -> String {
-        rows.map { $0.proxyString(style) }.joined(separator: "\n") + "\n"
+        rows.map { string(for: $0, style: style) }.joined(separator: "\n") + "\n"
     }
 
     func exportCSV() -> String {
@@ -410,12 +438,12 @@ final class AppModel: ObservableObject {
             let v = s.replacingOccurrences(of: "\"", with: "\"\"")
             return needs ? "\"\(v)\"" : v
         }
-        var out = "ssid,bssid,protocol,ip,port,username,password,proxy,status,auto_start,created_at,last_used_at,bytes_up,bytes_down\n"
+        var out = "ssid,bssid,protocol,ip,port,username,password,proxy_url,proxy,status,auto_start,created_at,last_used_at,bytes_up,bytes_down\n"
         for r in rows {
             let rec = r.record
             let cols = [rec.ssid, rec.bssid, rec.proto.rawValue, r.ip, String(rec.port),
                         rec.hasAuth ? rec.username : "", rec.hasAuth ? rec.password : "",
-                        r.proxyString(.url), r.status.title, rec.autoStart ? "1" : "0",
+                        string(for: r, style: .url), string(for: r), r.status.title, rec.autoStart ? "1" : "0",
                         iso.string(from: rec.createdAt), rec.lastUsedAt.map { iso.string(from: $0) } ?? "",
                         String(r.totalUp), String(r.totalDown)]
             out += cols.map(esc).joined(separator: ",") + "\n"
@@ -424,7 +452,8 @@ final class AppModel: ObservableObject {
     }
 
     /// Ghi nội dung export ra file tạm để chia sẻ (AirDrop, Files, ...).
-    func exportFile(csv: Bool, style: ProxyStringStyle = .url) -> URL? {
+    func exportFile(csv: Bool, style: ProxyStringStyle? = nil) -> URL? {
+        let style = style ?? proxyFormat
         let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("proxies-\(stamp).\(csv ? "csv" : "txt")")

@@ -68,24 +68,34 @@ struct ContentView: View {
     }
 
     private var listHeader: some View {
-        HStack {
-            Text("Danh sách Proxy").font(.title3.bold())
-            Spacer()
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Danh sách Proxy").font(.title3.bold())
+                Spacer()
+                FormatMenu(showsTitle: true)
+                    .font(.caption.monospaced())
+                    .lineLimit(1)
+            }
             Picker("Lọc", selection: $onlyCurrent) {
                 Text("Tất cả").tag(false)
                 Text("Mạng này").tag(true)
             }
             .pickerStyle(.segmented)
-            .frame(maxWidth: 200)
         }
     }
 
     private var exportMenu: some View {
         Menu {
-            Section("Xuất .txt") {
+            Section("Xuất .txt theo kiểu sắp xếp") {
                 ForEach(ProxyStringStyle.allCases) { style in
-                    Button(style.title) {
+                    Button {
                         if let url = model.exportFile(csv: false, style: style) { shareURL = ShareItem(url: url) }
+                    } label: {
+                        if style == model.proxyFormat {
+                            Label(style == .custom ? "Tùy chỉnh: \(model.customTemplate)" : style.title, systemImage: "checkmark")
+                        } else {
+                            Text(style == .custom ? "Tùy chỉnh: \(model.customTemplate)" : style.title)
+                        }
                     }
                 }
             }
@@ -93,7 +103,7 @@ struct ContentView: View {
                 if let url = model.exportFile(csv: true) { shareURL = ShareItem(url: url) }
             } label: { Label("Xuất .csv", systemImage: "tablecells") }
             Button {
-                UIPasteboard.general.string = model.exportText(style: .url)
+                UIPasteboard.general.string = model.exportText(style: model.proxyFormat)
                 model.show("Đã copy \(model.rows.count) proxy")
             } label: { Label("Copy tất cả", systemImage: "doc.on.doc") }
         } label: {

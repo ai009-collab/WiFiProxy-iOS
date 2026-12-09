@@ -37,6 +37,20 @@ public enum AppSettings {
 
     private static let modeKey = "runMode"
     private static let bssidKey = "matchBSSID"
+    private static let formatKey = "proxyFormat"
+    private static let templateKey = "customTemplate"
+
+    /// Kiểu sắp xếp chuỗi proxy dùng để hiển thị / copy / xuất file.
+    public static var proxyFormat: ProxyStringStyle {
+        get { ProxyStringStyle(rawValue: AppGroup.defaults.string(forKey: formatKey) ?? "") ?? .url }
+        set { AppGroup.defaults.set(newValue.rawValue, forKey: formatKey) }
+    }
+
+    /// Mẫu tùy chỉnh, vd. "{user}|{pass}|{ip}|{port}".
+    public static var customTemplate: String {
+        get { AppGroup.defaults.string(forKey: templateKey) ?? "{ip}:{port}:{user}:{pass}" }
+        set { AppGroup.defaults.set(newValue, forKey: templateKey) }
+    }
 
     public static var runMode: RunMode {
         get { RunMode(rawValue: AppGroup.defaults.string(forKey: modeKey) ?? "") ?? .foreground }

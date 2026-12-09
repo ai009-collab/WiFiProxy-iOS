@@ -26,23 +26,17 @@ struct ProtocolBadge: View {
     }
 }
 
-/// Chuỗi proxy + nút Copy 1 chạm. Mật khẩu được che, chạm vào con mắt để hiện.
+/// Chuỗi proxy theo kiểu sắp xếp đang chọn + nút đổi kiểu + nút Copy 1 chạm.
+/// Mật khẩu được che, chạm vào con mắt để hiện.
 struct ProxyStringView: View {
     @EnvironmentObject private var model: AppModel
     let row: ProxyRow
     @State private var reveal = false
     @State private var copied = false
 
-    private var display: String {
-        let r = row.record
-        guard r.hasAuth, !reveal else { return row.proxyString(.url) }
-        let host = row.ip.contains(":") ? "[\(row.ip)]" : row.ip
-        return "\(r.proto.urlScheme)://\(r.username):••••@\(host):\(r.port)"
-    }
-
     var body: some View {
         HStack(spacing: 6) {
-            Text(display)
+            Text(model.string(for: row, mask: row.record.hasAuth && !reveal))
                 .font(.footnote.monospaced())
                 .lineLimit(1).truncationMode(.middle)
                 .textSelection(.enabled)
@@ -53,11 +47,12 @@ struct ProxyStringView: View {
                 }
                 .buttonStyle(.borderless)
             }
+            FormatMenu()
             Button {
-                UIPasteboard.general.string = row.proxyString(.url)
+                UIPasteboard.general.string = model.string(for: row)
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 copied = true
-                model.show("Đã copy proxy")
+                model.show("Đã copy: \(model.proxyFormat.title)")
                 Task { try? await Task.sleep(nanoseconds: 1_500_000_000); copied = false }
             } label: {
                 Image(systemName: copied ? "checkmark" : "doc.on.doc")
@@ -69,9 +64,42 @@ struct ProxyStringView: View {
         .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
         .contextMenu {
             ForEach(ProxyStringStyle.allCases) { style in
-                Button("Copy dạng \(style.title)") { UIPasteboard.general.string = row.proxyString(style) }
+                Button {
+                    UIPasteboard.general.string = model.string(for: row, style: style)
+                    model.show("Đã copy: \(style.title)")
+                } label: {
+                    Text("Copy \(style.title)")
+                    Text(model.string(for: row, style: style, mask: true))
+                }
             }
         }
+    }
+}
+
+/// Menu chọn kiểu sắp xếp ip / port / user / pass (áp dụng cho toàn bộ app).
+struct FormatMenu: View {
+    @EnvironmentObject private var model: AppModel
+    var showsTitle = false
+
+    var body: some View {
+        Menu {
+            Picker("Kiểu sắp xếp", selection: Binding(
+                get: { model.proxyFormat }, set: { model.setProxyFormat($0) })) {
+                ForEach(ProxyStringStyle.allCases) { style in
+                    VStack(alignment: .leading) {
+                        Text(style == .custom ? "Tùy chỉnh: \(model.customTemplate)" : style.title)
+                    }
+                    .tag(style)
+                }
+            }
+        } label: {
+            if showsTitle {
+                Label(model.proxyFormat.title, systemImage: "text.alignleft")
+            } else {
+                Image(systemName: "text.alignleft")
+            }
+        }
+        .buttonStyle(.borderless)
     }
 }
 

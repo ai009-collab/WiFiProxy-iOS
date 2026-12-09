@@ -57,35 +57,84 @@ public struct ProxyRecord: Identifiable, Codable, Equatable, Hashable, Sendable 
 
 // MARK: - Định dạng chuỗi proxy
 
+/// Các kiểu sắp xếp IP / Port / User / Pass.
+/// Mỗi kiểu là một mẫu (template) với các token: {protocol} {ip} {port} {user} {pass}.
 public enum ProxyStringStyle: String, CaseIterable, Identifiable, Sendable {
-    case url            // protocol://user:pass@ip:port
-    case ipPort         // ip:port
-    case ipPortUserPass // ip:port:user:pass
+    case url                 // http://user:pass@ip:port
+    case userPassAtIpPort    // user:pass@ip:port
+    case ipPortAtUserPass    // ip:port@user:pass
+    case ipPortUserPass      // ip:port:user:pass
+    case userPassIpPort      // user:pass:ip:port
+    case protoIpPortUserPass // http://ip:port:user:pass
+    case ipPort              // ip:port
+    case custom              // mẫu do người dùng tự đặt
 
     public var id: String { rawValue }
-    public var title: String {
+
+    /// Các kiểu có sẵn (không gồm tùy chỉnh).
+    public static var presets: [ProxyStringStyle] { allCases.filter { $0 != .custom } }
+
+    public var template: String {
         switch self {
-        case .url: return "protocol://user:pass@ip:port"
-        case .ipPort: return "ip:port"
-        case .ipPortUserPass: return "ip:port:user:pass"
+        case .url: return "{protocol}://{user}:{pass}@{ip}:{port}"
+        case .userPassAtIpPort: return "{user}:{pass}@{ip}:{port}"
+        case .ipPortAtUserPass: return "{ip}:{port}@{user}:{pass}"
+        case .ipPortUserPass: return "{ip}:{port}:{user}:{pass}"
+        case .userPassIpPort: return "{user}:{pass}:{ip}:{port}"
+        case .protoIpPortUserPass: return "{protocol}://{ip}:{port}:{user}:{pass}"
+        case .ipPort: return "{ip}:{port}"
+        case .custom: return AppSettings.customTemplate
+        }
+    }
+
+    /// Tên hiển thị dạng mẫu, vd. "ip:port:user:pass".
+    public var title: String {
+        if self == .custom { return "Tùy chỉnh" }
+        return template.replacingOccurrences(of: "{", with: "").replacingOccurrences(of: "}", with: "")
+    }
+
+    /// Có URL-encode user/pass hay không (chỉ dạng URL chuẩn cần).
+    var encodesCredentials: Bool { self == .url }
+}
+
+public enum ProxyTemplateToken: String, CaseIterable, Identifiable, Sendable {
+    case proto = "{protocol}", ip = "{ip}", port = "{port}", user = "{user}", pass = "{pass}"
+    public var id: String { rawValue }
+    public var label: String {
+        switch self {
+        case .proto: return "protocol"
+        case .ip: return "ip"
+        case .port: return "port"
+        case .user: return "user"
+        case .pass: return "pass"
         }
     }
 }
 
 public extension ProxyRecord {
-    func proxyString(ip: String, style: ProxyStringStyle = .url) -> String {
+    /// Tạo chuỗi proxy theo kiểu sắp xếp đã chọn.
+    /// - customTemplate: mẫu cho kiểu `.custom` (mặc định lấy từ Cài đặt).
+    /// - maskPassword: thay mật khẩu bằng •••• để hiển thị.
+    func proxyString(ip: String, style: ProxyStringStyle = .url,
+                     customTemplate: String? = nil, maskPassword: Bool = false) -> String {
         let host = ip.contains(":") ? "[\(ip)]" : ip   // IPv6 cần ngoặc vuông
-        switch style {
-        case .url:
-            if hasAuth {
-                return "\(proto.urlScheme)://\(Self.enc(username)):\(Self.enc(password))@\(host):\(port)"
-            }
-            return "\(proto.urlScheme)://\(host):\(port)"
-        case .ipPort:
-            return "\(host):\(port)"
-        case .ipPortUserPass:
-            return hasAuth ? "\(host):\(port):\(username):\(password)" : "\(host):\(port)"
+        var template = style == .custom ? (customTemplate ?? AppSettings.customTemplate) : style.template
+        if template.trimmingCharacters(in: .whitespaces).isEmpty { template = ProxyStringStyle.url.template }
+
+        // Proxy không có xác thực: bỏ phần user/pass, giữ lại protocol nếu mẫu có.
+        if !hasAuth && (template.contains("{user}") || template.contains("{pass}")) {
+            template = template.contains("{protocol}") ? "{protocol}://{ip}:{port}" : "{ip}:{port}"
         }
+
+        let encode = style.encodesCredentials
+        let user = encode ? Self.enc(username) : username
+        let pass = maskPassword ? "••••" : (encode ? Self.enc(password) : password)
+        return template
+            .replacingOccurrences(of: "{protocol}", with: proto.urlScheme)
+            .replacingOccurrences(of: "{ip}", with: host)
+            .replacingOccurrences(of: "{port}", with: String(port))
+            .replacingOccurrences(of: "{user}", with: user)
+            .replacingOccurrences(of: "{pass}", with: pass)
     }
 
     private static func enc(_ s: String) -> String {

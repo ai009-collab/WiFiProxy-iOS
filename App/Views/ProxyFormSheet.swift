@@ -92,6 +92,16 @@ struct ProxyFormSheet: View {
                 }
 
                 Section {
+                    Text(previewString)
+                        .font(.footnote.monospaced())
+                        .textSelection(.enabled)
+                    FormatMenu(showsTitle: true)
+                        .font(.footnote)
+                } header: { Text("Xem trước chuỗi proxy") } footer: {
+                    Text("Đổi kiểu sắp xếp ip / port / user / pass. Kiểu này dùng cho hiển thị, copy và xuất file.")
+                }
+
+                Section {
                     Toggle("Tự động khởi chạy", isOn: $draft.autoStart)
                 } footer: {
                     Text("Tự bật lại proxy khi thiết bị kết nối lại mạng Wi-Fi này. Ở chế độ Nền, iOS sẽ tự khởi động proxy kể cả khi app đang đóng.")
@@ -109,6 +119,14 @@ struct ProxyFormSheet: View {
             .onAppear(perform: load)
         }
         .presentationDetents([.large])
+    }
+
+    private var previewString: String {
+        let rec = ProxyRecord(ssid: "", bssid: "", proto: draft.proto, port: UInt16(draft.port) ?? 0,
+                              authEnabled: draft.authEnabled, username: draft.username,
+                              password: draft.password, autoStart: draft.autoStart, lastIP: "")
+        let ip = model.wifi.ipv4.isEmpty ? "0.0.0.0" : model.wifi.ipv4
+        return rec.proxyString(ip: ip, style: model.proxyFormat, customTemplate: model.customTemplate)
     }
 
     private var suggestedPorts: [String] {
@@ -160,6 +178,8 @@ struct SettingsSheet: View {
                     • Nền: proxy chạy trong Network Extension, tiếp tục hoạt động khi khóa máy. Cần tài khoản Apple Developer trả phí. iOS hiển thị biểu tượng VPN nhưng KHÔNG có lưu lượng nào bị định tuyến qua VPN.
                     """)
                 }
+
+                FormatSettingsSection()
 
                 if model.runMode == .background {
                     Section("Network Extension") {
@@ -225,5 +245,70 @@ private struct LocationStatusRow: View {
     @ObservedObject var location: LocationPermission
     var body: some View {
         LabeledContent("Vị trí chính xác", value: location.isGranted ? "Đã cấp" : "Chưa cấp")
+    }
+}
+
+/// Cài đặt kiểu sắp xếp ip / port / user / pass + mẫu tùy chỉnh.
+private struct FormatSettingsSection: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var template = ""
+
+    var body: some View {
+        Section {
+            ForEach(ProxyStringStyle.allCases) { style in
+                Button {
+                    model.setProxyFormat(style)
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(style == .custom ? "Tùy chỉnh" : style.title)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.primary)
+                            Text(model.sample(style))
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                        if model.proxyFormat == style {
+                            Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                        }
+                    }
+                }
+            }
+
+            if model.proxyFormat == .custom {
+                VStack(alignment: .leading, spacing: 8) {
+                    TextField("Mẫu, vd. {ip}:{port}:{user}:{pass}", text: $template)
+                        .font(.body.monospaced())
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .onChange(of: template) { model.setCustomTemplate($0) }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack {
+                            ForEach(ProxyTemplateToken.allCases) { token in
+                                Button(token.label) { template += token.rawValue }
+                                    .buttonStyle(.bordered).controlSize(.small)
+                            }
+                            ForEach([":", "@", "|", ";", ",", "://"], id: \.self) { sep in
+                                Button(sep) { template += sep }
+                                    .buttonStyle(.bordered).controlSize(.small)
+                            }
+                            Button(role: .destructive) { template = "" } label: { Image(systemName: "delete.left") }
+                                .buttonStyle(.bordered).controlSize(.small)
+                        }
+                    }
+                    Text("Xem trước: \(model.sample(.custom, template: template))")
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 4)
+            }
+        } header: {
+            Text("Kiểu sắp xếp chuỗi proxy")
+        } footer: {
+            Text("Áp dụng cho hiển thị, nút Copy và xuất file .txt. Proxy không có mật khẩu sẽ tự rút gọn thành ip:port. Nhấn giữ chuỗi proxy trong danh sách để copy nhanh theo kiểu khác.")
+        }
+        .onAppear { template = model.customTemplate }
     }
 }
