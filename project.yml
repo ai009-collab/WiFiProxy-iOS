@@ -38,6 +38,7 @@ targets:
       properties:
         CFBundleDisplayName: WiFi Proxy
         UILaunchScreen: {}
+        LSRequiresIPhoneOS: true
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

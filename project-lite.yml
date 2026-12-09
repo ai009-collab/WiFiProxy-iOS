@@ -34,6 +34,7 @@ targets:
       properties:
         CFBundleDisplayName: WiFi Proxy
         UILaunchScreen: {}
+        LSRequiresIPhoneOS: true
         NSLocationWhenInUseUsageDescription: "Ứng dụng cần quyền Vị trí để iOS cho phép đọc tên Wi-Fi (SSID) và BSSID. Vị trí không được lưu hay gửi đi."
         NSLocationTemporaryUsageDescriptionDictionary:
           WiFiInfo: "Cần Vị trí chính xác để đọc tên mạng Wi-Fi."

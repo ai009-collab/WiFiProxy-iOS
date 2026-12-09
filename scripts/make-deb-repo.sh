@@ -8,6 +8,7 @@ PKG_ID="com.ai009.wifiproxy"
 PKG_NAME="WiFi Proxy"
 APPNAME="$(basename "$APP")"
 EXE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
+BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
 WORK="$(mktemp -d)"
 
 rm -rf "$OUT"; mkdir -p "$OUT/debs"
@@ -17,7 +18,7 @@ cat > "$WORK/ent.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>application-identifier</key><string>$PKG_ID</string>
+  <key>application-identifier</key><string>$BUNDLE_ID</string>
   <key>platform-application</key><true/>
   <key>com.apple.private.security.no-container</key><true/>
   <key>com.apple.developer.networking.wifi-info</key><true/>
@@ -31,6 +32,12 @@ build_deb() {
   mkdir -p "$root$prefix/Applications" "$root/DEBIAN"
   cp -R "$APP" "$appdir"
   rm -rf "$appdir/_CodeSignature" "$appdir/embedded.mobileprovision"
+
+  # SpringBoard chỉ hiện icon cho app có LSRequiresIPhoneOS = true.
+  /usr/libexec/PlistBuddy -c 'Delete :LSRequiresIPhoneOS' "$appdir/Info.plist" 2>/dev/null || true
+  /usr/libexec/PlistBuddy -c 'Add :LSRequiresIPhoneOS bool true' "$appdir/Info.plist"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VERSION" "$appdir/Info.plist"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$appdir/Info.plist"
 
   # Ký giả (fake-sign) bằng ldid kèm entitlements – cách chuẩn cho app jailbreak.
   find "$appdir" \( -name '*.dylib' -o -name '*.framework' \) -print0 | while IFS= read -r -d '' f; do
@@ -52,14 +59,20 @@ Depends: firmware (>= 16.0)
 Description: Biến iPhone thành Proxy HTTP/SOCKS5 trên mạng Wi-Fi đang kết nối, có bảng quản lý proxy theo từng mạng.
 CTL
 
+  # Gọi uicache bằng đường dẫn tuyệt đối (PATH của dpkg có thể không chứa /var/jb/usr/bin).
   cat > "$root/DEBIAN/postinst" <<S
 #!$sh
-uicache -p "$prefix/Applications/$APPNAME" 2>/dev/null || uicache 2>/dev/null || true
+UICACHE="$prefix/usr/bin/uicache"
+[ -x "\$UICACHE" ] || UICACHE=uicache
+echo "Đăng ký icon: \$UICACHE -p $prefix/Applications/$APPNAME"
+"\$UICACHE" -p "$prefix/Applications/$APPNAME" || "\$UICACHE" -a || true
 exit 0
 S
   cat > "$root/DEBIAN/prerm" <<S
 #!$sh
-uicache -u "$prefix/Applications/$APPNAME" 2>/dev/null || true
+UICACHE="$prefix/usr/bin/uicache"
+[ -x "\$UICACHE" ] || UICACHE=uicache
+"\$UICACHE" -u "$prefix/Applications/$APPNAME" || true
 exit 0
 S
   chmod 755 "$root/DEBIAN/postinst" "$root/DEBIAN/prerm"
