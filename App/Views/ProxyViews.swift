@@ -170,7 +170,7 @@ struct ProxyCardView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Image(systemName: "wifi").font(.caption).foregroundStyle(.secondary)
-                        Text(row.record.ssid.isEmpty ? "(SSID ẩn)" : row.record.ssid).font(.headline).lineLimit(1)
+                        Text(row.record.ssid.isEmpty ? "Mạng \(row.record.lastIP.split(separator: ".").prefix(3).joined(separator: ".")).x" : row.record.ssid).font(.headline).lineLimit(1)
                     }
                     Text(row.record.bssid.isEmpty ? "BSSID —" : row.record.bssid)
                         .font(.caption2.monospaced()).foregroundStyle(.secondary)
@@ -252,7 +252,7 @@ struct ProxyTableView: View {
     private func tableRow(_ row: ProxyRow) -> some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(row.record.ssid.isEmpty ? "(SSID ẩn)" : row.record.ssid).font(.subheadline.bold()).lineLimit(1)
+                Text(row.record.ssid.isEmpty ? "Mạng \(row.record.lastIP.split(separator: ".").prefix(3).joined(separator: ".")).x" : row.record.ssid).font(.subheadline.bold()).lineLimit(1)
                 Text(row.record.bssid.isEmpty ? "—" : row.record.bssid).font(.caption2.monospaced()).foregroundStyle(.secondary)
             }
             .frame(width: 170, alignment: .leading)

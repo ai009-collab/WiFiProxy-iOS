@@ -47,11 +47,18 @@ public struct ProxyRecord: Identifiable, Codable, Equatable, Hashable, Sendable 
             return bssid.caseInsensitiveCompare(wifi.bssid) == .orderedSame
         }
         if !ssid.isEmpty, !wifi.ssid.isEmpty { return ssid == wifi.ssid }
-        // Không đọc được SSID (thiếu quyền) -> thử khớp theo BSSID
         if !bssid.isEmpty, !wifi.bssid.isEmpty {
             return bssid.caseInsensitiveCompare(wifi.bssid) == .orderedSame
         }
-        return false
+        // Không đọc được SSID/BSSID (thiếu quyền Vị trí) -> nhận diện mạng theo dải IP (/24).
+        return Self.sameSubnet(lastIP, wifi.ipv4)
+    }
+
+    /// Hai IPv4 cùng dải /24 (vd. 192.168.1.10 và 192.168.1.222).
+    static func sameSubnet(_ a: String, _ b: String) -> Bool {
+        let x = a.split(separator: "."), y = b.split(separator: ".")
+        guard x.count == 4, y.count == 4 else { return false }
+        return x[0] == y[0] && x[1] == y[1] && x[2] == y[2]
     }
 }
 
